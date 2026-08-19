@@ -20,12 +20,12 @@ const Footer = () => {
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-md shadow-emerald-600/30">
-                <span className="font-heading font-black text-white text-lg">MH</span>
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-md shadow-emerald-600/30 text-white font-heading font-black text-base">
+                SAS
               </div>
               <div>
-                <span className="font-heading font-extrabold text-white text-xl block leading-none">MH ATM</span>
-                <span className="text-xs text-emerald-400 font-semibold tracking-wide">Ontario ATM Services</span>
+                <span className="font-heading font-extrabold text-white text-xl block leading-none">Smart Access</span>
+                <span className="text-xs text-emerald-400 font-semibold tracking-wide">smartaccesssolution.com</span>
               </div>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">

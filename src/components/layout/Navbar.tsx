@@ -65,22 +65,20 @@ function Navbar() {
           <div className="container flex items-center justify-between py-3.5">
             {/* Logo */}
             <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-800 flex items-center justify-center shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform">
-                <span className="font-heading font-black text-white text-xl tracking-tighter">
-                  MH
-                </span>
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-800 flex items-center justify-center shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform text-white font-heading font-black text-lg tracking-tight">
+                SAS
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
                   <span className="font-heading font-extrabold text-xl text-slate-900 leading-none">
-                    MH ATM
+                    Smart Access
                   </span>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    ONTARIO
+                    SOLUTION
                   </span>
                 </div>
                 <span className="text-[11px] text-emerald-700 font-semibold tracking-wide">
-                  Financial Machine Services
+                  smartaccesssolution.com
                 </span>
               </div>
             </Link>
