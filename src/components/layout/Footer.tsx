@@ -78,7 +78,7 @@ const Footer = () => {
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 flex-shrink-0">
                   <Phone className="w-4 h-4" />
                 </div>
-                <span>Direct / GTA: (437) 410-2121</span>
+                <span> (437) 410-2121</span>
               </a>
               <a href="mailto:info@mhatm.ca" className="flex items-center gap-3 text-slate-300 text-sm hover:text-emerald-400 transition-colors">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 flex-shrink-0">
