@@ -1,785 +1,1114 @@
-import { useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
+  ArrowRight,
+  Building2,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
-  Phone,
-  Sparkles,
-  Coins,
-  ArrowRight,
-  Award,
-} from "lucide-react";
-import slider1 from "@/assets/slider-1.png";
-import slider2 from "@/assets/slider-2.png";
-import slider3 from "@/assets/slider-3.png";
-import sliderCanada from "@/assets/hero-slider-canada.jpg";
-import atmImage from "@/assets/atm-machines-rental-ontario.png";
-import atmSmall from "@/assets/atm.png";
-import hyosungForce from "@/assets/Nautilus-Hyosung-Force.png";
-import atmMachine1 from "@/assets/atm-machine-1.jpg";
+  Clock,
+  CreditCard,
+  Lock,
+  ShieldCheck,
+  Wifi,
+} from 'lucide-react';
 
-/* ─── Slides Data ─── */
-const slides = [
+import heroCanadaImg from '@/assets/hero-slider-canada.jpg';
+import slider1Img from '@/assets/slider-1.png';
+import slider2Img from '@/assets/slider-2.png';
+import slider3Img from '@/assets/slider-3.png';
+import atmTurnkeyImg from '@/assets/atm.png';
+import hyosungForceImg from '@/assets/Nautilus-Hyosung-Force.png';
+import atmMachine1Img from '@/assets/atm-machine-1.jpg';
+import ontarioShowcaseImg from '@/assets/atm-machines-rental-ontario.png';
+
+import {
+  Counter,
+  HoverTilt,
+  Magnetic,
+  Marquee,
+  MaskReveal,
+  Parallax,
+  ScrollScrubText,
+  SplitText,
+} from '@/components/motion';
+import {
+  HorizontalProgramsStage,
+  type RevenueProgramItem,
+} from '@/components/home/HorizontalProgramsStage';
+import {
+  RevenueSimulator,
+  type RevenueEstimatePayload,
+} from '@/components/home/RevenueSimulator';
+import { OntarioHubRadar } from '@/components/home/OntarioHubRadar';
+import { DeploymentTimeline } from '@/components/home/DeploymentTimeline';
+import { QuoteRequestSection } from '@/components/QuoteRequestSection';
+import { scrollToPosition, subscribeLenisScroll } from '@/lib/lenis';
+import { DURATION, EASE, STAGGER, useReducedMotion } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+
+const SLIDE_DURATION_MS = 6000;
+
+interface HeroSlide {
+  id: string;
+  code: string;
+  badge: string;
+  badgeVariant: 'canada' | 'emerald';
+  headline: string;
+  subtitle: string;
+  primaryCta: string;
+  secondaryCta: string;
+  image: string;
+  previewImage: string;
+  previewCaption: string;
+  previewStat: string;
+  imageAlt: string;
+  objectPosition: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
   {
-    image: sliderCanada,
-    badge: "🍁 #1 ATM OPERATOR IN ONTARIO, CANADA",
-    title: "Next-Gen ATM Solutions for Ontario Businesses",
-    description:
-      "Maximize store foot traffic and generate 100% passive surcharge revenue with zero upfront cost, free installation, and 24/7 Canadian vault management.",
-    cta: "Request Free Placement",
-    bonus: "$1,000 Signing Bonus Available",
+    id: 'ontario-leader',
+    code: '01',
+    badge: '🍁 #1 ATM OPERATOR IN ONTARIO, CANADA',
+    badgeVariant: 'canada',
+    headline: 'Ontario’s Premier ATM Placement & Cash Partner',
+    subtitle:
+      'Turnkey ATM installation, insured cash management, and 24/7 province-wide servicing for retail, hospitality, and commercial venues since 2007.',
+    primaryCta: 'Request Free Placement',
+    secondaryCta: 'Simulate Your Revenue',
+    image: heroCanadaImg,
+    previewImage: atmTurnkeyImg,
+    previewCaption: 'Turnkey Placement · $0 Hardware Cost',
+    previewStat: '99.8% Uptime',
+    imageAlt: 'Downtown Toronto financial corridor with illuminated retail ATM vestibule at dusk',
+    objectPosition: 'center center',
   },
   {
-    image: slider2,
-    badge: "⚡ EMV CHIP & CONTACTLESS TAP ENABLED",
-    title: "Empowered with the Best Financial Technology",
-    description:
-      "Reliable Nautilus Hyosung & Genmega cash dispensers featuring 99.9% uptime, tamper-proof vaults, and real-time mobile portal monitoring.",
-    cta: "Explore Our ATM Fleet",
-    bonus: "Zero Maintenance Invoices",
+    id: 'turnkey-revenue',
+    code: '02',
+    badge: 'INTERAC® & EMV CONTACTLESS READY',
+    badgeVariant: 'emerald',
+    headline: 'Zero-Cost Hardware. Monthly Surcharge Revenue.',
+    subtitle:
+      'We supply, bolt, stock, and maintain commercial Hyosung ATMs at zero capital outlay — driving on-site cash spend and recurring passive income.',
+    primaryCta: 'Model Monthly Payout',
+    secondaryCta: 'Compare 3 Programs',
+    image: slider2Img,
+    previewImage: hyosungForceImg,
+    previewCaption: 'Nautilus Hyosung Force · EMV Tap',
+    previewStat: 'Up to 100% Share',
+    imageAlt: 'Modern Ontario boutique market interior featuring a freestanding stainless retail ATM',
+    objectPosition: 'center center',
   },
   {
-    image: slider3,
-    badge: "🇨🇦 OVER 10,000+ ATMS DEPLOYED",
-    title: "Making Cash Accessible Across All Ontario",
-    description:
-      "Serving convenience stores, gas stations, restaurants, bars, and festivals across the GTA, Ottawa, Hamilton, and Southwestern Ontario.",
-    cta: "See Service Areas",
-    bonus: "24/7 Emergency Local Dispatch",
+    id: 'ontario-network',
+    code: '03',
+    badge: '🇨🇦 OVER 10,000+ ATMS DEPLOYED',
+    badgeVariant: 'canada',
+    headline: 'Three Ontario Hubs. Rapid 24/7 Dispatch.',
+    subtitle:
+      'Operated locally from Scarborough, Mississauga, and Timmins with real-time wireless vault telemetry and certified technicians on call.',
+    primaryCta: 'Partner With SAS',
+    secondaryCta: 'Explore Dispatch Map',
+    image: slider3Img,
+    previewImage: ontarioShowcaseImg,
+    previewCaption: 'East GTA · West GTA · Northern ON',
+    previewStat: '3 Dispatch Hubs',
+    imageAlt: 'Smart Access Solution Ontario commercial logistics and cash operations centre at golden hour',
+    objectPosition: 'center center',
   },
   {
-    image: slider1,
-    badge: "💰 100% PASSIVE INCOME STREAM",
-    title: "Eliminate Your Credit & Debit Terminal Fees",
-    description:
-      "Encourage cash purchases in your venue, reduce card interchange costs, and earn monthly direct-deposit profit sharing without lifting a finger.",
-    cta: "Calculate Revenue",
-    bonus: "Turnkey Cash Loading Included",
+    id: 'pci-security',
+    code: '04',
+    badge: 'LEVEL 1 PCI-PTS · UL-291 VAULTS',
+    badgeVariant: 'emerald',
+    headline: 'Bank-Grade Security Built for Modern Retail',
+    subtitle:
+      'Encrypted stainless PIN pads, EMV chip and contactless tap readers, and armoured replenishment engineered for uninterrupted 99.8% uptime.',
+    primaryCta: 'Get a Custom Quote',
+    secondaryCta: 'Compare Programs',
+    image: slider1Img,
+    previewImage: atmMachine1Img,
+    previewCaption: 'UL-291 Vault · PCI-PTS Encrypted',
+    previewStat: 'Insured Cash',
+    imageAlt: 'Architectural glass vestibule with emerald accent illumination in Ontario business district',
+    objectPosition: 'right top',
   },
 ];
 
-const businessTypes = [
-  "Convenience Store",
-  "Gas Station",
-  "Bar / Tavern / Nightclub",
-  "Restaurant / Food Court",
-  "Liquor Store / Beer Store",
-  "Hotel / Motel / Hospitality",
-  "Fast Food / Drive-thru",
-  "Entertainment & Gaming Venue",
-  "Retail Store / Mall",
-  "Event / Festival / Pop-up",
-  "Cannabis Dispensary",
-  "Other Commercial Venue",
+const KINETIC_MARQUEE_WORDS = [
+  { text: 'INTERAC® MEMBER', solid: false },
+  { text: '10,000+ DEPLOYED', solid: true },
+  { text: 'LEVEL 1 PCI-PTS', solid: false },
+  { text: 'UL-291 VAULTS', solid: true },
+  { text: 'EMV CHIP & TAP', solid: false },
+  { text: '24/7 ONTARIO DISPATCH', solid: true },
+] as const;
+
+const TRUST_ITEMS = [
+  { label: 'Interac® Member Network', icon: CreditCard, accent: 'emerald' },
+  { label: 'Level 1 PCI-PTS Certified', icon: ShieldCheck, accent: 'default' },
+  { label: 'EMV Chip & Contactless Tap', icon: Wifi, accent: 'emerald' },
+  { label: 'UL-291 Business-Hour Vaults', icon: Lock, accent: 'default' },
+  { label: '100% Canadian Owned & Operated', icon: Building2, accent: 'emerald' },
+  { label: '24/7 Live Technical Dispatch', icon: Clock, accent: 'default' },
+] as const;
+
+const REVENUE_PROGRAMS: RevenueProgramItem[] = [
+  {
+    id: 'turnkey-placement',
+    number: '01',
+    shortLabel: 'Turnkey Placement',
+    metricTag: '$0 Capital Outlay',
+    title: 'Turnkey Free Placement',
+    subtitle: 'Zero upfront cost · Fully managed by SAS',
+    description:
+      'Ideal for high-traffic retail stores, hotels, bars, and transit hubs that want hands-off surcharge income without tying up working capital.',
+    image: atmTurnkeyImg,
+    imageAlt: 'Modern matte-black and brushed stainless retail ATM on architectural concrete plinth',
+    highlights: [
+      'Free commercial ATM delivery, anchoring & wireless setup',
+      '100% insured cash loading & armored vault replenishment',
+      '24/7 live telemetry, receipt paper & on-site maintenance included',
+    ],
+    revenueNote: 'Monthly automated surcharge revenue share direct to your business account.',
+    ctaLabel: 'Select Turnkey Placement',
+    selectValue: 'Turnkey Free Placement',
+  },
+  {
+    id: 'merchant-cash-load',
+    number: '02',
+    shortLabel: 'Merchant Cash Load',
+    metricTag: 'Up to 80% Share',
+    title: 'Merchant Cash Load',
+    subtitle: 'Higher commission share · Store-funded vault',
+    description:
+      'Recycle your daily register cash directly into your ATM vault to capture a substantially larger share of every surcharge fee while cutting bank deposit trips.',
+    image: hyosungForceImg,
+    imageAlt: 'Nautilus Hyosung Force stainless and obsidian freestanding ATM in emerald-lit alcove',
+    highlights: [
+      'Hardware, installation & Interac® processing supplied by SAS',
+      'Next-business-day direct electronic settlement for dispensed cash',
+      'Real-time online portal with low-cash alerts & monthly statements',
+    ],
+    revenueNote: 'Capture up to 80% of surcharge revenue with zero equipment purchase cost.',
+    ctaLabel: 'Choose Cash-Load Program',
+    selectValue: 'Merchant Cash Load',
+  },
+  {
+    id: 'own-atm',
+    number: '03',
+    shortLabel: 'Own ATM (100%)',
+    metricTag: '100% Surcharge Kept',
+    title: 'Own ATM & Keep 100%',
+    subtitle: 'Full hardware ownership · Maximum ROI',
+    description:
+      'Purchase a brand-new EMV chip and contactless ATM outright with wholesale Canadian processing and keep every dollar of customer surcharge fees.',
+    image: atmMachine1Img,
+    imageAlt: 'Close-up architectural view of commercial EMV contactless ATM terminal',
+    imagePosition: 'center 25%',
+    highlights: [
+      'Direct distributor pricing on Nautilus Hyosung & Genmega models',
+      'Keep 100% of your surcharge revenue with transparent processing',
+      'Full factory warranty backed by Ontario field technicians',
+    ],
+    revenueNote: 'Typical payback window of 6–10 months in qualified Ontario venues.',
+    ctaLabel: 'Request Purchase Pricing',
+    selectValue: 'Own ATM & Keep 100%',
+  },
 ];
 
+const SHOWCASE_PILLS = [
+  '🍁 Ontario ATM Network Operations',
+  '🇨🇦 Official Service Provider',
+  'Active in GTA & Beyond',
+] as const;
 
+export const HomePage: React.FC = () => {
+  const reduced = useReducedMotion();
 
-/* ─── Page Component ─── */
-const Index = () => {
-  const [current, setCurrent] = useState(0);
-  const [formSubmitted, setFormSubmitted] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    company: "",
-    address: "",
-    city: "",
-    province: "Ontario",
-    postalCode: "",
-    businessType: "",
-    email: "",
-    phone: "",
-    comment: "",
-    interestedInTips: true,
-  });
+  /* =========================================================
+     1. Hero Slider + Scroll-Driven Cinema Frame Morph
+     ========================================================= */
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
+  const [slideProgress, setSlideProgress] = useState(0);
+  const [scrollCueVisible, setScrollCueVisible] = useState(true);
+  const [tapPingCount, setTapPingCount] = useState(0);
+  const [tapToastActive, setTapToastActive] = useState(false);
 
-  const next = useCallback(() => setCurrent((c) => (c + 1) % slides.length), []);
-  const prev = useCallback(
-    () => setCurrent((c) => (c - 1 + slides.length) % slides.length),
-    []
-  );
+  const triggerTapDemo = () => {
+    setTapPingCount((c) => c + 1);
+    setTapToastActive(true);
+    window.setTimeout(() => setTapToastActive(false), 1800);
+  };
+
+  const heroOuterRef = useRef<HTMLElement | null>(null);
+  const heroFrameRef = useRef<HTMLDivElement | null>(null);
+  const heroParallaxRef = useRef<HTMLDivElement | null>(null);
+  const heroDarkenRef = useRef<HTMLDivElement | null>(null);
+
+  const progressRef = useRef(0);
+  const lastFrameRef = useRef<number | null>(null);
+
+  const goToSlide = useCallback((nextIndex: number) => {
+    const normalized = (nextIndex + HERO_SLIDES.length) % HERO_SLIDES.length;
+    setActiveSlide(normalized);
+    progressRef.current = 0;
+    setSlideProgress(0);
+    lastFrameRef.current = null;
+  }, []);
 
   useEffect(() => {
-    const timer = setInterval(next, 6000);
-    return () => clearInterval(timer);
-  }, [next]);
+    if (reduced) {
+      setSlideProgress(1);
+      return;
+    }
 
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
-  ) => {
-    const { name, value, type } = e.target;
-    const checked =
-      type === "checkbox" ? (e.target as HTMLInputElement).checked : undefined;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
+    let rafId = 0;
+    const tick = (now: number) => {
+      if (isHeroHovered) {
+        lastFrameRef.current = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormSubmitted(true);
-  };
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = now;
+      }
+
+      const delta = now - lastFrameRef.current;
+      lastFrameRef.current = now;
+
+      const nextProgress = progressRef.current + delta / SLIDE_DURATION_MS;
+      if (nextProgress >= 1) {
+        progressRef.current = 0;
+        setSlideProgress(0);
+        setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      } else {
+        progressRef.current = nextProgress;
+        setSlideProgress(nextProgress);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isHeroHovered, reduced]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeLenisScroll(({ progress, scroll }) => {
+      setScrollCueVisible(progress < 0.1 && scroll < 260);
+    });
+    return unsubscribe;
+  }, []);
+
+  // Scroll-away Cinema Scale-Down (Apple/Awwwards Reel Frame) + Parallax + Darkening Scrim
+  useEffect(() => {
+    if (
+      reduced ||
+      !heroOuterRef.current ||
+      !heroFrameRef.current ||
+      !heroParallaxRef.current ||
+      !heroDarkenRef.current
+    ) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      // Morph the whole hero into a rounded cinema frame as you scroll away
+      gsap.to(heroFrameRef.current, {
+        scale: 0.94,
+        borderRadius: '32px',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroOuterRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      gsap.to(heroParallaxRef.current, {
+        yPercent: -18,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroOuterRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      gsap.fromTo(
+        heroDarkenRef.current,
+        { opacity: 0 },
+        {
+          opacity: 0.72,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroOuterRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+    }, heroOuterRef);
+
+    return () => ctx.revert();
+  }, [reduced]);
+
+  /* =========================================================
+     Quote Request Pre-Selection State (synced to shared QuoteRequestSection)
+     ========================================================= */
+  const [selectedProgram, setSelectedProgram] = useState<string>('Turnkey Free Placement');
+  const [prefilledNotes, setPrefilledNotes] = useState<string>('');
+
+  const handleSelectProgram = useCallback((programName: string) => {
+    setSelectedProgram(programName);
+    scrollToPosition('#quote-form', { offset: -96 });
+  }, []);
+
+  const handleLockEstimate = useCallback((payload: RevenueEstimatePayload) => {
+    setSelectedProgram(payload.program);
+    setPrefilledNotes(
+      `Estimated ~${payload.dailyTx} daily withdrawals at $${payload.surcharge.toFixed(2)} surcharge (~$${payload.monthlyIncome.toLocaleString('en-CA')}/mo projected).`
+    );
+    scrollToPosition('#quote-form', { offset: -96 });
+  }, []);
+
+  const currentSlide = HERO_SLIDES[activeSlide];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-emerald-100 selection:text-emerald-900">
-      {/* ─── Hero Slider ─── */}
-      <section className="relative h-[88vh] min-h-[640px] max-h-[820px] overflow-hidden mt-[85px] sm:mt-[95px] bg-slate-950">
-        {slides.map((slide, i) => (
+    <div className="relative">
+      {/* =====================================================================
+          1. CINEMA-FRAMED EDITORIAL HERO — Scroll Scale-Morph + 3D Preview Stage
+         ===================================================================== */}
+      <section
+        ref={heroOuterRef}
+        aria-label="Smart Access Solution featured showcase"
+        onMouseEnter={() => setIsHeroHovered(true)}
+        onMouseLeave={() => setIsHeroHovered(false)}
+        className="relative bg-background"
+      >
+        <div
+          ref={heroFrameRef}
+          className="relative min-h-[95vh] w-full overflow-hidden bg-slate-950 pt-[112px] origin-top will-change-transform"
+        >
           <div
-            key={i}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              i === current ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
-            }`}
+            ref={heroParallaxRef}
+            className="relative flex min-h-[calc(95vh-112px)] w-full flex-col justify-between"
           >
-            {/* Background Image */}
-            <img
-              src={slide.image}
-              alt={slide.title}
-              className="absolute inset-0 w-full h-full object-cover object-center transform scale-105 transition-transform duration-10000"
+            {/* Background Image Stack with Crossfade + Ken Burns (1.08 -> 1) */}
+            <div className="pointer-events-none absolute -inset-x-0 -top-[112px] bottom-0 z-0 overflow-hidden">
+              <AnimatePresence mode="sync">
+                <motion.div
+                  key={currentSlide.id}
+                  initial={reduced ? { opacity: 1 } : { opacity: 0.45, scale: 1.08 }}
+                  animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    opacity: { duration: DURATION.slow, ease: EASE.expoOut },
+                    scale: { duration: SLIDE_DURATION_MS / 1000, ease: [0.16, 1, 0.3, 1] },
+                  }}
+                  className="absolute inset-0 will-change-transform"
+                >
+                  <img
+                    src={currentSlide.image}
+                    alt={currentSlide.imageAlt}
+                    width={1920}
+                    height={1080}
+                    loading="eager"
+                    referrerPolicy="no-referrer"
+                    style={{ objectPosition: currentSlide.objectPosition }}
+                    className="h-full w-full object-cover"
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Editorial Contrast Scrims + Subtle Emerald Laser Grid */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/75 to-slate-950/45"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/35"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 opacity-[0.06]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, #34d399 1px, transparent 1px), linear-gradient(to bottom, #34d399 1px, transparent 1px)',
+                  backgroundSize: '64px 64px',
+                }}
+              />
+            </div>
+
+            {/* Scroll-Away --hero-overlay Darkening Layer */}
+            <div
+              ref={heroDarkenRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-0 -top-[112px] bottom-0 z-20 opacity-0"
+              style={{ backgroundColor: 'hsl(var(--hero-overlay))' }}
             />
 
-            {/* Gradient Overlays for High Contrast & Readability */}
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/30" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/20" />
-
-            {/* Slide Content */}
-            <div className="relative z-10 container h-full flex items-center">
-              <div className="max-w-3xl py-12">
-                {i === current && (
-                  <>
-                    {/* Badge */}
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-heading font-bold uppercase tracking-wider mb-5 animate-fade-up shadow-sm">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{slide.badge}</span>
-                    </div>
-
-                    {/* Headline */}
-                    <h1 className="font-heading font-black text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white leading-[1.1] animate-fade-up-delay-1 drop-shadow-md">
-                      {slide.title}
-                    </h1>
-
-                    {/* Subtitle / Description */}
-                    <p className="text-lg sm:text-xl text-slate-200 mt-5 mb-8 animate-fade-up-delay-2 max-w-2xl leading-relaxed">
-                      {slide.description}
-                    </p>
-
-                    {/* Action Row & Floating Perks */}
-                    <div className="flex flex-wrap items-center gap-4 animate-fade-up-delay-2">
-                      <Button
-                        asChild
-                        className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-heading font-black text-base sm:text-lg px-8 py-6 rounded-xl shadow-lg shadow-emerald-500/30 transition-all hover:scale-105"
+            {/* Asymmetric Split Cinema Stage: Left Headline + Right 3D Floating Hardware Card */}
+            <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
+              {/* Left Kinetic Editorial Column */}
+              <div className="lg:col-span-7">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentSlide.id}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    className="space-y-6"
+                  >
+                    <motion.div
+                      variants={{
+                        hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.92 },
+                        visible: {
+                          opacity: 1,
+                          y: 0,
+                          scale: 1,
+                          transition: { duration: DURATION.base, ease: EASE.backOut },
+                        },
+                        exit: { opacity: 0, y: -8, transition: { duration: 0.22 } },
+                      }}
+                    >
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-heading text-xs font-bold tracking-[0.12em] backdrop-blur-md border',
+                          currentSlide.badgeVariant === 'canada'
+                            ? 'bg-red-500/20 text-red-100 border-red-400/35'
+                            : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/35'
+                        )}
                       >
-                        <a href="#quote-form" className="flex items-center gap-2">
-                          <span>{slide.cta}</span>
-                          <ArrowRight className="w-5 h-5" />
-                        </a>
-                      </Button>
-                      <a
-                        href="tel:+18449399378"
-                        className="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-heading font-bold text-sm backdrop-blur-md border border-white/20 transition-all"
-                      >
-                        <Phone className="w-4 h-4 text-emerald-400" />
-                        <span>1-844-939-9378</span>
-                      </a>
-                    </div>
+                        {currentSlide.badge}
+                      </span>
+                    </motion.div>
 
-                    {/* Bonus Tag */}
-                    <div className="mt-6 flex items-center gap-2 text-emerald-300 text-xs font-semibold animate-fade-up-delay-2">
-                      <Award className="w-4 h-4 text-yellow-400" />
-                      <span>Special Program: {slide.bonus}</span>
-                    </div>
-                  </>
-                )}
+                    <SplitText
+                      key={`headline-${currentSlide.id}`}
+                      as="h1"
+                      type="words"
+                      trigger="mount"
+                      delay={0.08}
+                      stagger={0.055}
+                      text={currentSlide.headline}
+                      className="font-heading text-3xl sm:text-5xl lg:text-[3.65rem] font-black leading-[1.06] tracking-tight text-white"
+                    />
+
+                    <motion.p
+                      variants={{
+                        hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 18 },
+                        visible: {
+                          opacity: 1,
+                          y: 0,
+                          transition: { duration: DURATION.base, delay: 0.26, ease: EASE.expoOut },
+                        },
+                        exit: { opacity: 0, transition: { duration: 0.2 } },
+                      }}
+                      className="max-w-xl text-base sm:text-lg leading-relaxed text-slate-200/90"
+                    >
+                      {currentSlide.subtitle}
+                    </motion.p>
+
+                    <motion.div
+                      variants={{
+                        hidden: { opacity: 0 },
+                        visible: {
+                          opacity: 1,
+                          transition: { delayChildren: 0.36, staggerChildren: 0.12 },
+                        },
+                        exit: { opacity: 0, transition: { duration: 0.2 } },
+                      }}
+                      className="flex flex-wrap items-center gap-4 pt-2"
+                    >
+                      <motion.div
+                        variants={{
+                          hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 18 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: DURATION.base, ease: EASE.expoOut },
+                          },
+                        }}
+                      >
+                        <Magnetic maxDistance={10}>
+                          <button
+                            type="button"
+                            onClick={() => scrollToPosition('#quote-form', { offset: -96 })}
+                            className="group inline-flex items-center gap-2.5 rounded-full bg-emerald-500 px-7 py-3.5 font-heading text-sm font-extrabold text-slate-950 shadow-xl shadow-emerald-500/25 transition-all duration-200 hover:bg-emerald-400 whitespace-nowrap cursor-pointer"
+                          >
+                            <span>{currentSlide.primaryCta}</span>
+                            <ArrowRight
+                              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </Magnetic>
+                      </motion.div>
+
+                      <motion.div
+                        variants={{
+                          hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 18 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: DURATION.base, ease: EASE.expoOut },
+                          },
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => scrollToPosition('#revenue-simulator', { offset: -96 })}
+                          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 font-heading text-sm font-semibold text-white backdrop-blur-md transition-all duration-200 hover:bg-white/20 hover:border-emerald-400/50 whitespace-nowrap cursor-pointer"
+                        >
+                          <span>{currentSlide.secondaryCta}</span>
+                        </button>
+                      </motion.div>
+                    </motion.div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
-            </div>
-          </div>
-        ))}
 
-        {/* Slider Controls */}
-        <button
-          onClick={prev}
-          className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/20 hover:bg-emerald-500 text-white hover:text-slate-950 backdrop-blur-md border border-white/30 flex items-center justify-center transition-all shadow-lg"
-          aria-label="Previous slide"
-        >
-          <ChevronLeft className="w-6 h-6" />
-        </button>
-        <button
-          onClick={next}
-          className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/20 hover:bg-emerald-500 text-white hover:text-slate-950 backdrop-blur-md border border-white/30 flex items-center justify-center transition-all shadow-lg"
-          aria-label="Next slide"
-        >
-          <ChevronRight className="w-6 h-6" />
-        </button>
+              {/* Right 3D Tilting Showcase Shutter Frame with Interactive Tap Test (Desktop) */}
+              <div className="hidden lg:block lg:col-span-5">
+                <HoverTilt maxTilt={6}>
+                  <div
+                    data-cursor="view"
+                    onClick={triggerTapDemo}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        triggerTapDemo();
+                      }
+                    }}
+                    aria-label="Test contactless Interac tap transaction preview"
+                    className="group relative overflow-hidden rounded-[1.75rem] border border-white/15 bg-slate-900/65 p-3 backdrop-blur-xl shadow-[0_32px_80px_-24px_rgba(0,0,0,0.75)] cursor-pointer"
+                  >
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-950">
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={`preview-${currentSlide.id}`}
+                          initial={
+                            reduced
+                              ? { opacity: 0 }
+                              : { clipPath: 'inset(0% 0% 100% 0%)', scale: 1.1 }
+                          }
+                          animate={
+                            reduced
+                              ? { opacity: 1 }
+                              : { clipPath: 'inset(0% 0% 0% 0%)', scale: 1 }
+                          }
+                          exit={
+                            reduced
+                              ? { opacity: 0 }
+                              : { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.04 }
+                          }
+                          transition={{ duration: 0.72, ease: EASE.maskEase }}
+                          className="h-full w-full"
+                        >
+                          <img
+                            src={currentSlide.previewImage}
+                            alt={currentSlide.previewCaption}
+                            width={800}
+                            height={600}
+                            loading="eager"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+                          />
+                        </motion.div>
+                      </AnimatePresence>
 
-        {/* Slide Progress Indicators */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2.5 bg-slate-900/60 px-4 py-2 rounded-full backdrop-blur-md border border-white/10">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrent(i)}
-              className={`h-2 rounded-full transition-all duration-500 ${
-                i === current ? "bg-emerald-400 w-8" : "bg-white/40 w-2.5 hover:bg-white/70"
-              }`}
-              aria-label={`Go to slide ${i + 1}`}
-            />
-          ))}
-        </div>
-      </section>
+                      {/* Interactive Tap Ripple Feedback Toast */}
+                      <AnimatePresence>
+                        {tapToastActive && (
+                          <motion.div
+                            key={`tap-${tapPingCount}`}
+                            initial={{ opacity: 0, y: -12, scale: 0.92 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                            transition={{ duration: 0.3, ease: EASE.backOut }}
+                            className="absolute left-4 right-4 top-4 z-20 flex items-center justify-between rounded-xl border border-emerald-400/50 bg-slate-950/90 px-3.5 py-2.5 text-xs text-white shadow-lg shadow-emerald-500/20 backdrop-blur-md"
+                          >
+                            <span className="inline-flex items-center gap-2 font-heading font-bold text-emerald-300">
+                              <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
+                              Interac® Tap Approved
+                            </span>
+                            <span className="font-heading font-extrabold text-white tabular-nums">
+                              +$3.25 Earned
+                            </span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
 
-      {/* ─── Highlights Stats Strip ─── */}
-      
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent"
+                      />
 
-      {/* ─── 24 Hour Service / Get Free Quote Section with Canadian Flag mixture ─── */}
-      <section id="quote-form" className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-50 via-white to-slate-100 pointer-events-none" />
-        <div className="container relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-heading font-bold uppercase tracking-wider mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-              <span>24 Hour Emergency & Placement Support</span>
-            </div>
-            <h2 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl text-slate-900 mb-4 tracking-tight">
-              Get a Free ATM Machine for Your Ontario Business
-            </h2>
-            <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-              MH ATM provides complete turnkey ATM solutions to businesses, companies, and special events across all of Ontario. Choose your ideal program and get started in under 48 hours.
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-12 gap-10 items-start">
-            {/* Left: Canadian Flag + ATM Machine Visual Showcase */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="glass-panel-canada rounded-2xl p-6 sm:p-8 relative overflow-hidden border border-red-200/80 shadow-xl">
-                {/* Canadian Flag Header Accent */}
-                <div className="flex items-center justify-between pb-4 border-b border-red-200/60 mb-6">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🇨🇦</span>
-                    <div>
-                      <h4 className="font-heading font-black text-slate-900 text-base">
-                        Ontario ATM Network Operations
-                      </h4>
-                      <p className="text-xs text-red-600 font-bold uppercase tracking-wider">
-                        Official Service Provider
-                      </p>
+                      <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
+                        <div>
+                          <span className="block font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+                            Featured Spec · {currentSlide.code} · Click to Test Tap
+                          </span>
+                          <span className="mt-0.5 block font-heading text-sm font-bold text-white">
+                            {currentSlide.previewCaption}
+                          </span>
+                        </div>
+                        <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-heading text-xs font-extrabold text-emerald-200 backdrop-blur-md whitespace-nowrap">
+                          {currentSlide.previewStat}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-[11px] font-bold border border-red-200">
-                    Active in GTA & Beyond
-                  </span>
-                </div>
+                </HoverTilt>
+              </div>
+            </div>
 
-                {/* ATM Image Container with clean presentation */}
-                <div className="relative rounded-xl overflow-hidden bg-gradient-to-b from-white/90 to-slate-50/90 p-4 border border-slate-200 shadow-inner group">
-                  <img
-                    src={atmImage}
-                    alt="ATM Machines Rental Ontario with Canadian Flag"
-                    className="w-full h-auto object-contain rounded-lg group-hover:scale-102 transition-transform duration-500"
-                  />
-                  <div className="absolute bottom-3 left-3 right-3 glass-panel rounded-lg p-3 flex items-center justify-between border border-slate-200">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                      <span className="text-xs font-bold text-slate-800">
-                        24/7 Rapid Cash Vault Dispatch
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      Zero Fees
+            {/* Hero Bottom Controls: 4 Progress Bars + Prev/Next + Vertical SCROLL Cue */}
+            <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div className="w-full max-w-md space-y-2">
+                  <div className="flex items-center justify-between text-xs font-heading font-semibold text-slate-300">
+                    <span className="tabular-nums tracking-wider text-emerald-400">
+                      0{activeSlide + 1} / 0{HERO_SLIDES.length}
+                    </span>
+                    <span className="truncate pl-4 text-slate-300/80">
+                      {isHeroHovered ? 'Paused' : currentSlide.previewCaption}
                     </span>
                   </div>
+
+                  <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="Hero slides">
+                    {HERO_SLIDES.map((slide, index) => {
+                      const isCurrent = index === activeSlide;
+                      const isCompleted = index < activeSlide;
+                      const fillScale = isCurrent ? slideProgress : isCompleted ? 1 : 0;
+
+                      return (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isCurrent}
+                          aria-label={`View slide ${index + 1}: ${slide.headline}`}
+                          onClick={() => goToSlide(index)}
+                          className="group relative py-2 cursor-pointer focus-visible:rounded"
+                        >
+                          <span className="block h-[3px] w-full overflow-hidden rounded-full bg-white/25 transition-colors group-hover:bg-white/40">
+                            <span
+                              className="block h-full w-full origin-left rounded-full bg-emerald-400"
+                              style={{ transform: `scaleX(${fillScale})` }}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Bullet Points */}
-                <div className="mt-6 grid sm:grid-cols-2 gap-3.5">
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 border border-slate-200 text-xs font-medium text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>Free Delivery, Rigging & Installation</span>
+                <div className="flex items-center justify-between gap-6 sm:justify-end">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => goToSlide(activeSlide - 1)}
+                      aria-label="Previous slide"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/60 text-white backdrop-blur-md transition-colors hover:border-emerald-400 hover:bg-emerald-500 hover:text-slate-950 cursor-pointer"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goToSlide(activeSlide + 1)}
+                      aria-label="Next slide"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/60 text-white backdrop-blur-md transition-colors hover:border-emerald-400 hover:bg-emerald-500 hover:text-slate-950 cursor-pointer"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 border border-slate-200 text-xs font-medium text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>Vault Cash Fully Provided & Insured</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 border border-slate-200 text-xs font-medium text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>Direct Monthly Surcharge Revenue</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 border border-slate-200 text-xs font-medium text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>Up to $1,000 Upfront Signing Bonus</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Direct Assistance Box */}
-              <div className="glass-panel-emerald rounded-2xl p-5 flex items-center justify-between border border-emerald-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
-                    <Phone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-emerald-800 font-bold uppercase tracking-wider">
-                      Need Urgent ATM Placement?
-                    </p>
-                    <p className="text-slate-900 font-heading font-black text-lg">
-                      1-844-939-9378
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => scrollToPosition('#trust-strip', { offset: -80 })}
+                    aria-label="Scroll to overview"
+                    style={{
+                      opacity: scrollCueVisible ? 1 : 0,
+                      transform: scrollCueVisible ? 'translateY(0)' : 'translateY(10px)',
+                      transition: `opacity 0.4s ${EASE.cssExpoOut}, transform 0.4s ${EASE.cssExpoOut}`,
+                    }}
+                    className={cn(
+                      'hidden md:flex flex-col items-center gap-2 text-slate-200/90 hover:text-emerald-300 cursor-pointer',
+                      !scrollCueVisible && 'pointer-events-none'
+                    )}
+                  >
+                    <span className="font-heading text-[10px] font-bold tracking-[0.34em] [writing-mode:vertical-rl]">
+                      SCROLL
+                    </span>
+                    <motion.span
+                      animate={reduced ? undefined : { y: [0, 6, 0] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: EASE.sineInOut }}
+                    >
+                      <ChevronDown className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                    </motion.span>
+                  </button>
                 </div>
-                <a
-                  href="tel:+18449399378"
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-sm"
-                >
-                  Call Now
-                </a>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Right: Glassmorphism Quote Form */}
-            <div className="lg:col-span-6">
-              <div className="glass-panel rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xl relative">
-                <div className="mb-6">
-                  <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest block mb-1">
-                    Free Consultation & Placement
-                  </span>
-                  <h3 className="font-heading font-black text-2xl text-slate-900">
-                    Request Your Free ATM Machine
-                  </h3>
-                  <p className="text-slate-500 text-sm mt-1">
-                    No obligations. Our Ontario team will contact you within 24 hours.
-                  </p>
-                </div>
+      {/* =====================================================================
+          2. DUAL-TRACK VELOCITY-SKEWED KINETIC TRUST STRIP
+         ===================================================================== */}
+      <section
+        id="trust-strip"
+        aria-label="Compliance and network credentials"
+        className="relative z-10 space-y-5 border-b border-slate-200/80 bg-white/90 py-8 backdrop-blur-md overflow-hidden"
+      >
+        {/* Row 1: Monumental Kinetic Editorial Display Words (Left) */}
+        <Marquee speed={32} direction="left" pauseOnHover>
+          {KINETIC_MARQUEE_WORDS.map((item) => (
+            <span
+              key={item.text}
+              className="inline-flex items-center gap-6 px-3 font-heading text-2xl sm:text-4xl font-black uppercase tracking-tight"
+            >
+              <span
+                style={
+                  item.solid
+                    ? undefined
+                    : {
+                        color: 'transparent',
+                        WebkitTextStroke: '1.25px #0f172a',
+                      }
+                }
+                className={item.solid ? 'text-emerald-600' : ''}
+              >
+                {item.text}
+              </span>
+              <span aria-hidden="true" className="text-emerald-500/50 text-xl">
+                ✦
+              </span>
+            </span>
+          ))}
+        </Marquee>
 
-                {formSubmitted ? (
-                  <div className="p-8 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-4 animate-fade-up">
-                    <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                    <h4 className="font-heading font-black text-2xl text-slate-900">
-                      Thank You, {formData.firstName || "Customer"}!
-                    </h4>
-                    <p className="text-slate-600 text-sm max-w-md mx-auto">
-                      Your ATM placement request has been received. Our Ontario account specialist will call you at <strong>{formData.phone || "your number"}</strong> to confirm details.
-                    </p>
-                    <Button
-                      onClick={() => setFormSubmitted(false)}
-                      variant="outline"
-                      className="border-emerald-600 text-emerald-700 hover:bg-emerald-100 mt-2"
-                    >
-                      Submit Another Request
-                    </Button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div>
-                        <label
-                          htmlFor="firstName"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          First Name *
-                        </label>
-                        <input
-                          type="text"
-                          id="firstName"
-                          name="firstName"
-                          value={formData.firstName}
-                          onChange={handleChange}
-                          required
-                          placeholder="John"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="lastName"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Last Name *
-                        </label>
-                        <input
-                          type="text"
-                          id="lastName"
-                          name="lastName"
-                          value={formData.lastName}
-                          onChange={handleChange}
-                          required
-                          placeholder="Smith"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div>
-                        <label
-                          htmlFor="company"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Business / Venue Name *
-                        </label>
-                        <input
-                          type="text"
-                          id="company"
-                          name="company"
-                          value={formData.company}
-                          onChange={handleChange}
-                          required
-                          placeholder="e.g. Ontario Mart"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="businessType"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Business Type *
-                        </label>
-                        <select
-                          id="businessType"
-                          name="businessType"
-                          value={formData.businessType}
-                          onChange={handleChange}
-                          required
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        >
-                          <option value="">Select Type</option>
-                          {businessTypes.map((type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div>
-                        <label
-                          htmlFor="email"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Email Address *
-                        </label>
-                        <input
-                          type="email"
-                          id="email"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          required
-                          placeholder="john@example.ca"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="phone"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Phone Number *
-                        </label>
-                        <input
-                          type="tel"
-                          id="phone"
-                          name="phone"
-                          value={formData.phone}
-                          onChange={handleChange}
-                          required
-                          placeholder="(905) 000-0000"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-3 gap-4">
-                      <div className="sm:col-span-2">
-                        <label
-                          htmlFor="city"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          City in Ontario *
-                        </label>
-                        <input
-                          type="text"
-                          id="city"
-                          name="city"
-                          value={formData.city}
-                          onChange={handleChange}
-                          required
-                          placeholder="Toronto, Mississauga, etc."
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="postalCode"
-                          className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                        >
-                          Postal Code
-                        </label>
-                        <input
-                          type="text"
-                          id="postalCode"
-                          name="postalCode"
-                          value={formData.postalCode}
-                          onChange={handleChange}
-                          placeholder="M5V 2T6"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="comment"
-                        className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                      >
-                        Additional Notes / Foot Traffic Details
-                      </label>
-                      <textarea
-                        id="comment"
-                        name="comment"
-                        value={formData.comment}
-                        onChange={handleChange}
-                        rows={3}
-                        placeholder="Estimated daily customers, special events, or placement preferences..."
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all shadow-xs resize-none"
-                      />
-                    </div>
-
-                    <div className="flex items-start gap-2.5 pt-1">
-                      <input
-                        type="checkbox"
-                        id="interestedInTips"
-                        name="interestedInTips"
-                        checked={formData.interestedInTips}
-                        onChange={handleChange}
-                        className="mt-1 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                      />
-                      <label
-                        htmlFor="interestedInTips"
-                        className="text-xs text-slate-500 leading-normal"
-                      >
-                        I want to receive the $1,000 signing bonus promotion and Ontario merchant ATM revenue updates.
-                      </label>
-                    </div>
-
-                    <Button
-                      type="submit"
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-extrabold py-4 text-base rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-emerald-600/30"
-                    >
-                      Submit Quote Request →
-                    </Button>
-                  </form>
+        {/* Row 2: Frosted Glass Compliance Pills (Opposing Direction Right) */}
+        <Marquee speed={38} direction="right" pauseOnHover>
+          {TRUST_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.label}
+                className={cn(
+                  item.accent === 'emerald' ? 'glass-pill-emerald' : 'glass-pill',
+                  'py-2 px-4 text-xs sm:text-sm font-heading'
                 )}
+              >
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0',
+                    item.accent === 'emerald' ? 'text-emerald-700' : 'text-slate-600'
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{item.label}</span>
               </div>
-            </div>
-          </div>
-        </div>
+            );
+          })}
+        </Marquee>
       </section>
 
-      {/* ─── Need a ATM Machine? 3 Programs Grid with 3 Distinct Machine Visuals ─── */}
-      <section id="business-options" className="py-24 bg-slate-100/80 border-y border-slate-200/80 relative">
-        <div className="container">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-heading font-bold uppercase tracking-wider mb-3">
-              <Coins className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Choose Your Revenue Model</span>
-            </div>
-            <h2 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl text-slate-900 mb-4 tracking-tight">
-              Need an ATM Machine? 3 Flexible Options
-            </h2>
-            <p className="text-slate-600 text-base sm:text-lg">
-              Whether you want 100% passive cash management or maximize your ROI by loading your own cash, MH ATM provides customized programs for every business in Ontario.
+      {/* =====================================================================
+          3. SCROLL-SCRUBBED MANIFESTO + RADIAL-RING GLOWING STATS BAND
+         ===================================================================== */}
+      <section aria-label="Ontario ATM infrastructure manifesto and key metrics" className="relative py-20 sm:py-28">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Scroll-Scrubbed Word-by-Word Illumination Statement */}
+          <div className="max-w-5xl">
+            <p className="font-heading text-xs font-bold uppercase tracking-[0.22em] text-emerald-700">
+              Built for Uninterrupted Cash Flow
             </p>
+            <ScrollScrubText
+              as="h2"
+              text="Since 2007, Smart Access Solution has engineered Ontario’s most reliable retail ATM infrastructure — turning idle square footage into recurring surcharge revenue backed by 24/7 local dispatch."
+              highlightWords={['2007', 'Smart', 'Access', 'Ontario’s', 'recurring', 'surcharge', 'revenue', '24/7']}
+              className="mt-4 font-heading text-2xl sm:text-4xl lg:text-[2.95rem] font-extrabold"
+            />
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8 items-stretch">
-            {/* ─── OPTION 1: Complete Turnkey Solution ─── */}
-            <div className="glass-panel rounded-2xl border-2 border-emerald-500/80 shadow-xl p-8 flex flex-col justify-between relative glass-card-interactive">
-              
+          {/* Sculptural Stats Row with Animated SVG Progress Rings */}
+          <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                id: 'founded',
+                value: 2007,
+                startValue: 1995,
+                useGrouping: false,
+                suffix: '',
+                ringPct: 92,
+                label: 'Founded in Ontario',
+                detail: 'Continuous Canadian ownership & operation',
+              },
+              {
+                id: 'deployed',
+                value: 10000,
+                startValue: 0,
+                useGrouping: true,
+                suffix: '+',
+                ringPct: 98,
+                label: 'ATMs Deployed',
+                detail: 'Across retail, hospitality & commercial plazas',
+              },
+              {
+                id: 'hubs',
+                value: 3,
+                startValue: 0,
+                useGrouping: false,
+                suffix: '',
+                ringPct: 78,
+                label: 'Ontario Hubs',
+                detail: 'Scarborough · Mississauga · Timmins',
+              },
+              {
+                id: 'dispatch',
+                value: 24,
+                startValue: 0,
+                useGrouping: false,
+                suffix: '/7',
+                ringPct: 100,
+                label: 'Live Dispatch',
+                detail: 'Real-time wireless vault & uptime monitoring',
+              },
+            ].map((stat, idx) => {
+              const radius = 20;
+              const circumference = 2 * Math.PI * radius;
+              const dashOffset = circumference * (1 - stat.ringPct / 100);
 
-              <div>
-                <div className="text-center mb-6 pt-2">
-                  <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest">
-                    Option 01
-                  </span>
-                  <h3 className="font-heading font-black text-2xl text-slate-900 mt-1">
-                    Turnkey Free Placement
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-1">
-                    We Supply ATM & Provide All Vault Cash
-                  </p>
-                </div>
-
-                {/* Machine Image 1 */}
-                <div className="h-56 bg-slate-50 rounded-xl p-4 flex items-center justify-center border border-slate-200 mb-6 shadow-inner">
-                  <img
-                    src={atmSmall}
-                    alt="Turnkey ATM Machine Option"
-                    className="max-h-full object-contain drop-shadow-md hover:scale-105 transition-transform"
-                  />
-                </div>
-
-                <div className="space-y-3 mb-6">
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>100% Passive:</strong> Zero capital investment or cash required</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Full Cash Vaulting:</strong> We stock and insure all money</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Free Installation:</strong> Hardware, setup, & supplies included</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Revenue Share:</strong> Monthly surcharge direct deposit</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 mb-5 text-center font-medium">
-                  Ideal for high-traffic bars, restaurants, clubs, & retail venues.
-                </div>
-                <Button
-                  asChild
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold py-3.5 rounded-xl shadow-md"
+              return (
+                <motion.div
+                  key={stat.id}
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26 }}
+                  whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: DURATION.base,
+                    delay: reduced ? 0 : idx * STAGGER.cards,
+                    ease: EASE.expoOut,
+                  }}
+                  className="glass-panel glass-card-interactive relative overflow-hidden rounded-3xl p-6 sm:p-7"
                 >
-                  <a href="#quote-form">Select Option 1 →</a>
-                </Button>
-              </div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="font-heading text-4xl sm:text-[2.6rem] font-black tracking-tight text-slate-900">
+                      <Counter
+                        value={stat.value}
+                        startValue={stat.startValue}
+                        useGrouping={stat.useGrouping}
+                        suffix={stat.suffix}
+                        duration={stat.id === 'hubs' ? 0.9 : DURATION.cinematic}
+                      />
+                    </div>
+
+                    {/* Animated Radial Progress Accent */}
+                    <svg
+                      width="48"
+                      height="48"
+                      viewBox="0 0 48 48"
+                      className="shrink-0 -rotate-90"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="24"
+                        cy="24"
+                        r={radius}
+                        fill="none"
+                        stroke="#e2e8f0"
+                        strokeWidth="3"
+                      />
+                      <motion.circle
+                        cx="24"
+                        cy="24"
+                        r={radius}
+                        fill="none"
+                        stroke="#059669"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        initial={{ strokeDashoffset: reduced ? dashOffset : circumference }}
+                        whileInView={{ strokeDashoffset: dashOffset }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{
+                          duration: 1.3,
+                          delay: 0.15 + idx * 0.1,
+                          ease: EASE.expoOut,
+                        }}
+                      />
+                    </svg>
+                  </div>
+
+                  <p className="mt-4 font-heading text-sm font-bold text-slate-900">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">{stat.detail}</p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4. INTERACTIVE ONTARIO ATM REVENUE SIMULATOR
+         ===================================================================== */}
+      <section
+        id="revenue-simulator"
+        aria-label="Interactive ATM revenue calculator"
+        className="relative pb-20 sm:pb-28"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <RevenueSimulator onLockEstimate={handleLockEstimate} />
+        </div>
+      </section>
+
+      {/* =====================================================================
+          5. PINNED HORIZONTAL CINEMA GALLERY — Business Revenue Programs
+         ===================================================================== */}
+      <HorizontalProgramsStage
+        programs={REVENUE_PROGRAMS}
+        onSelectProgram={handleSelectProgram}
+      />
+
+      {/* =====================================================================
+          5B. SCROLL-DRAWN 4-STEP EMERALD LASER DEPLOYMENT TIMELINE
+         ===================================================================== */}
+      <DeploymentTimeline />
+
+      {/* =====================================================================
+          6. CANADIAN SHOWCASE + INTERACTIVE ONTARIO HUB RADAR MAP
+         ===================================================================== */}
+      <section aria-labelledby="canadian-showcase-heading" className="relative py-20 sm:py-28">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="glass-panel-canada relative overflow-hidden rounded-[2rem] p-7 sm:p-10 lg:p-14 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.12)]">
+            <div aria-hidden="true" className="mesh-pattern pointer-events-none absolute inset-0 opacity-45" />
+
+            {/* Faint Maple Leaf SVG floating at 8s floatSlow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-10 -top-10 z-0 opacity-[0.07] animate-float"
+            >
+              <svg width="380" height="380" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M120 14L137 64L168 50L155 96L196 86L179 116L218 128L174 152L184 176L134 166L131 224H109L106 166L56 176L66 152L22 128L61 116L44 86L85 96L72 50L103 64L120 14Z"
+                  fill="#dc2626"
+                />
+              </svg>
             </div>
 
-            {/* ─── OPTION 2: Merchant Cash Load ─── */}
-            <div className="glass-panel rounded-2xl border border-slate-200 shadow-lg p-8 flex flex-col justify-between glass-card-interactive">
-              <div>
-                <div className="text-center mb-6">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                    Option 02
-                  </span>
-                  <h3 className="font-heading font-black text-2xl text-slate-900 mt-1">
-                    Merchant Cash Load
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-1">
-                    We Supply ATM & You Load Daily Cash
-                  </p>
+            <div className="relative z-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+              {/* Left Narrative + Interactive Ontario Hub Radar */}
+              <div className="lg:col-span-6 space-y-6">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {SHOWCASE_PILLS.map((pill, index) => (
+                    <motion.span
+                      key={pill}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.88 }}
+                      whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                      viewport={{ once: true, amount: 0.35 }}
+                      transition={{
+                        duration: DURATION.base,
+                        delay: reduced ? 0 : index * 0.12,
+                        ease: EASE.backOut,
+                      }}
+                      className="glass-pill-red font-heading text-xs"
+                    >
+                      {pill}
+                    </motion.span>
+                  ))}
                 </div>
 
-                {/* Machine Image 2: Hyosung Force */}
-                <div className="h-56 bg-slate-50 rounded-xl p-4 flex items-center justify-center border border-slate-200 mb-6 shadow-inner">
-                  <img
-                    src={hyosungForce}
-                    alt="Nautilus Hyosung Force Cash Machine"
-                    className="max-h-full object-contain drop-shadow-md hover:scale-105 transition-transform"
-                  />
-                </div>
+                <SplitText
+                  id="canadian-showcase-heading"
+                  as="h2"
+                  type="words"
+                  trigger="scroll"
+                  text="100% Canadian Owned. Dispatching Across Ontario."
+                  className="font-heading text-3xl sm:text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-900"
+                />
 
-                <div className="space-y-3 mb-6">
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Free Machine Hardware:</strong> No equipment purchase required</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Use Daily Register Cash:</strong> Eliminate bank deposit trips</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>High Surcharge Payout:</strong> Earn up to 85% surcharge share</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Mobile Alerts:</strong> Real-time low cash SMS warnings</span>
-                  </div>
-                </div>
+                <p className="text-sm sm:text-base leading-relaxed text-slate-600">
+                  Explore our three regional operations hubs below. Local teams in Scarborough,
+                  Mississauga, and Timmins keep cash vaults loaded and retail terminals running at
+                  peak uptime.
+                </p>
+
+                <OntarioHubRadar />
               </div>
 
-              <div>
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 mb-5 text-center font-medium">
-                  Ideal for convenience stores, gas stations, & cash-heavy businesses.
-                </div>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="w-full border-slate-300 text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 font-heading font-bold py-3.5 rounded-xl"
-                >
-                  <a href="#quote-form">Select Option 2 →</a>
-                </Button>
-              </div>
-            </div>
-
-            {/* ─── OPTION 3: ATM Purchase & Complete Ownership ─── */}
-            <div className="glass-panel rounded-2xl border border-slate-200 shadow-lg p-8 flex flex-col justify-between glass-card-interactive">
-              <div>
-                <div className="text-center mb-6">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                    Option 03
-                  </span>
-                  <h3 className="font-heading font-black text-2xl text-slate-900 mt-1">
-                    Own ATM & Keep 100%
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-1">
-                    Purchase Machine & Retain All Surcharge
-                  </p>
+              {/* Right Diagonal Clip-Path Reveal + Speed 0.2 Parallax Photography */}
+              <div className="lg:col-span-6 lg:sticky lg:top-28 space-y-5">
+                <div data-cursor="view" className="relative overflow-hidden rounded-3xl shadow-xl shadow-slate-900/12">
+                  <MaskReveal direction="diagonal" duration={DURATION.slow} className="rounded-3xl">
+                    <Parallax speed={0.2} scale={1.06}>
+                      <img
+                        src={ontarioShowcaseImg}
+                        alt="Freestanding Smart Access ATM installed in a sunlit Toronto commercial atrium"
+                        width={1200}
+                        height={900}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    </Parallax>
+                  </MaskReveal>
                 </div>
 
-                {/* Machine Image 3: Halo II */}
-                <div className="h-56 bg-slate-50 rounded-xl p-4 flex items-center justify-center border border-slate-200 mb-6 shadow-inner">
-                  <img
-                    src={atmMachine1}
-                    alt="Nautilus Hyosung Halo II Ownership"
-                    className="max-h-full object-contain drop-shadow-md hover:scale-105 transition-transform"
-                  />
-                </div>
-
-                <div className="space-y-3 mb-6">
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>100% Surcharge Ownership:</strong> Keep all fees collected</span>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 backdrop-blur-sm">
+                    <span className="block font-heading text-xs font-bold uppercase tracking-wider text-red-700">
+                      Canadian Settlement
+                    </span>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      Direct CAD electronic settlement into any major Canadian business bank account.
+                    </p>
                   </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Free Processing For Life:</strong> Zero transaction fees deducted</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Financing Available:</strong> Low monthly lease-to-own terms</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span><strong>Full Warranty & Support:</strong> Dedicated Ontario technicians</span>
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 backdrop-blur-sm">
+                    <span className="block font-heading text-xs font-bold uppercase tracking-wider text-emerald-700">
+                      In-House Technicians
+                    </span>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      Dedicated Ontario field fleet stocked with certified Hyosung &amp; Genmega parts.
+                    </p>
                   </div>
                 </div>
-              </div>
-
-              <div>
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 mb-5 text-center font-medium">
-                  Ideal for established businesses looking for maximum lifetime returns.
-                </div>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="w-full border-slate-300 text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 font-heading font-bold py-3.5 rounded-xl"
-                >
-                  <a href="#quote-form">Select Option 3 →</a>
-                </Button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* =====================================================================
+          7. QUOTE REQUEST FORM — #quote-form (Shared Component)
+         ===================================================================== */}
+      <QuoteRequestSection
+        id="quote-form"
+        selectedProgram={selectedProgram}
+        prefilledNotes={prefilledNotes}
+        onProgramChange={setSelectedProgram}
+      />
     </div>
   );
 };
 
-export default Index;
+export default HomePage;

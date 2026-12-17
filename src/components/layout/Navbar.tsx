@@ -1,188 +1,420 @@
-import { useState } from "react";
-import {
-  Phone,
-  Menu,
-  X,
-  ArrowRight,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "react-router-dom";
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Mail, Menu, Phone, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { lockScroll, scrollToPosition, subscribeLenisScroll, unlockScroll } from '@/lib/lenis';
+import { DURATION, EASE, STAGGER, useReducedMotion } from '@/lib/motion';
+import { Magnetic } from '@/components/motion';
 
-function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
+const NAV_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'ATM Machines', to: '/atm-machines' },
+  { label: 'Services', to: '/services' },
+  { label: 'About', to: '/about' },
+  { label: 'Contact', to: '/contact' },
+] as const;
+
+export const Navbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const reduced = useReducedMotion();
 
-  const navLinks = [
-    { name: "Home", path: "/" },
-    { name: "ATM Machines", path: "/atm-machines" },
-    { name: "Services", path: "/services" },
-    { name: "About Us", path: "/about" },
-    { name: "Contact", path: "/contact" },
-  ];
+  const [compact, setCompact] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isActive = (path: string) => location.pathname === path;
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollRef = useRef(0);
+
+  // Subscribe strictly to Lenis scroll updates (no window scroll listener)
+  useEffect(() => {
+    const unsubscribe = subscribeLenisScroll(({ scroll, direction }) => {
+      const isPastTop = scroll > 64;
+      setScrolled(isPastTop);
+
+      if (scroll > 110 && (direction === 1 || scroll > lastScrollRef.current + 4)) {
+        setCompact(true);
+      } else if (direction === -1 || scroll <= 90) {
+        setCompact(false);
+      }
+      lastScrollRef.current = scroll;
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  // Lock Lenis + trap focus + ESC handler when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) {
+      unlockScroll();
+      return;
+    }
+
+    lockScroll();
+
+    const drawerEl = drawerRef.current;
+    const focusableSelector =
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
+    const focusTimer = window.setTimeout(() => {
+      const first = drawerEl?.querySelector<HTMLElement>(focusableSelector);
+      first?.focus();
+    }, 60);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab' && drawerEl) {
+        const focusables = Array.from(drawerEl.querySelectorAll<HTMLElement>(focusableSelector));
+        if (focusables.length === 0) return;
+
+        const firstEl = focusables[0];
+        const lastEl = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === firstEl) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && document.activeElement === lastEl) {
+          e.preventDefault();
+          firstEl.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      unlockScroll();
+    };
+  }, [mobileOpen]);
+
+  const handleQuoteClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    if (location.pathname === '/') {
+      scrollToPosition('#quote-form', { offset: -96 });
+    } else {
+      navigate('/#quote-form');
+    }
+  };
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
-        {/* Top Info Ribbon */}
-        <div className="bg-slate-900 text-slate-100 text-xs py-2 border-b border-slate-800">
-          <div className="container flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-3 sm:gap-6">
+      <header className="fixed inset-x-0 top-0 z-50 pointer-events-none">
+        {/* Top Utility Ribbon — slate-900, tucks smoothly when scrolled into compact pill */}
+        <div
+          className={cn(
+            'pointer-events-auto bg-slate-900 text-slate-200 border-b border-slate-800/80 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden',
+            compact ? 'max-h-0 opacity-0 -translate-y-full border-b-0' : 'max-h-12 opacity-100 translate-y-0'
+          )}
+        >
+          <div className="mx-auto flex h-10 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 text-xs">
+            <div className="flex items-center gap-4 sm:gap-6 min-w-0">
               <a
                 href="tel:+18449399378"
-                className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 transition-colors font-semibold"
+                aria-label="Call Smart Access Solution toll-free at 1-844-939-9378"
+                className="inline-flex items-center gap-1.5 font-medium text-slate-200 transition-colors hover:text-emerald-400 whitespace-nowrap"
               >
-                <Phone className="w-3.5 h-3.5" />
-                <span>Toll-Free: 1-844-939-9378</span>
+                <Phone className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">1-844-939-9378</span>
               </a>
-              <span className="text-slate-600 hidden sm:inline">•</span>
               <a
-                href="tel:+14374102121"
-                className="hidden sm:flex items-center gap-1.5 text-slate-200 hover:text-emerald-400 transition-colors font-medium"
+                href="mailto:info@mhatm.ca"
+                aria-label="Email Smart Access Solution at info@mhatm.ca"
+                className="hidden sm:inline-flex items-center gap-1.5 font-medium text-slate-300 transition-colors hover:text-emerald-400 whitespace-nowrap"
               >
-                <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Direct: (437) 410-2121</span>
+                <Mail className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>info@mhatm.ca</span>
               </a>
-              <span className="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-[11px] font-semibold">
-                🍁 100% Canadian Owned &amp; Operated
-              </span>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold uppercase tracking-wider text-[11px]">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                24/7 Vault Active
-              </span>
+
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-3 py-0.5 text-[11px] font-heading font-semibold tracking-wide text-red-300 border border-red-500/30 whitespace-nowrap shrink-0">
+              <span aria-hidden="true">🍁</span>
+              <span>100% Canadian Owned &amp; Operated</span>
             </div>
           </div>
         </div>
 
-        {/* Main Navigation Bar */}
-        <nav className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-          <div className="container flex items-center justify-between py-3.5">
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-800 flex items-center justify-center shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform text-white font-heading font-black text-lg tracking-tight">
-                SAS
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-heading font-extrabold text-xl text-slate-900 leading-none">
-                    Smart Access
-                  </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    SOLUTION
-                  </span>
-                </div>
-                <span className="text-[11px] text-emerald-700 font-semibold tracking-wide">
-                  smartaccesssolution.com
+        {/* Main Frosted Navigation Bar — morphs into compact pill on scroll down */}
+        <div
+          className={cn(
+            'transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            compact ? 'px-4 pt-3 sm:px-6' : 'px-0 pt-0'
+          )}
+        >
+          <div
+            className={cn(
+              'pointer-events-auto mx-auto transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              compact
+                ? 'max-w-5xl rounded-full bg-white/88 backdrop-blur-xl border border-slate-200/90 shadow-[0_14px_38px_-12px_rgba(15,23,42,0.18)] px-5 sm:px-6'
+                : cn(
+                    'max-w-full rounded-none bg-white/95 backdrop-blur-md border-b border-slate-200/80',
+                    scrolled && 'shadow-[0_10px_30px_-14px_rgba(15,23,42,0.12)]'
+                  )
+            )}
+          >
+            <div
+              className={cn(
+                'mx-auto flex items-center justify-between gap-6 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                compact ? 'h-14 max-w-none px-0' : 'h-[72px] max-w-7xl px-4 sm:px-6 lg:px-8'
+              )}
+            >
+              {/* Brand Mark */}
+              <Link
+                to="/"
+                className="group inline-flex items-center gap-3 whitespace-nowrap shrink-0 focus-visible:rounded-lg"
+                aria-label="Smart Access Solution — Home"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-800 text-xs font-heading font-extrabold tracking-wider text-white shadow-sm shadow-emerald-700/25 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105">
+                  SAS
                 </span>
-              </div>
-            </Link>
+                <span className="font-heading text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+                  Smart Access <span className="text-emerald-600">Solution</span>
+                </span>
+              </Link>
 
-            {/* Desktop Links */}
-            <div className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => {
-                const active = isActive(link.path);
-                return (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    className={`text-sm font-semibold transition-all relative py-1 ${
-                      active
-                        ? "text-emerald-700 font-bold after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2.5px] after:bg-emerald-600 after:rounded-full"
-                        : "text-slate-600 hover:text-emerald-700 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-emerald-500 after:transition-all hover:after:w-full"
-                    }`}
+              {/* Desktop Navigation Links */}
+              <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
+                {NAV_LINKS.map((item) => {
+                  const isActive =
+                    item.to === '/'
+                      ? location.pathname === '/'
+                      : location.pathname.startsWith(item.to);
+
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={cn(
+                        'group relative py-2 text-sm font-heading font-semibold tracking-tight transition-colors duration-200 whitespace-nowrap shrink-0',
+                        isActive ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      <span>{item.label}</span>
+
+                      {/* Hover left-to-right wipe underline */}
+                      {!isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 rounded-full bg-emerald-500 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100"
+                        />
+                      )}
+
+                      {/* Persistent active route underline morphing via layoutId */}
+                      {isActive && (
+                        <motion.span
+                          layoutId="navbar-active-underline"
+                          aria-hidden="true"
+                          transition={
+                            reduced
+                              ? { duration: 0.01 }
+                              : { type: 'spring', stiffness: 420, damping: 32 }
+                          }
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-emerald-600"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Desktop Primary Action */}
+              <div className="hidden lg:flex items-center shrink-0">
+                <Magnetic maxDistance={9}>
+                  <a
+                    href="#quote-form"
+                    onClick={handleQuoteClick}
+                    className={cn(
+                      'group inline-flex items-center gap-2 rounded-full bg-emerald-600 font-heading font-semibold text-white shadow-sm shadow-emerald-700/20 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-emerald-700 hover:shadow-md hover:shadow-emerald-700/30 whitespace-nowrap shrink-0',
+                      compact ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-sm'
+                    )}
                   >
-                    {link.name}
-                  </Link>
+                    <span>Request Quote</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </Magnetic>
+              </div>
+
+              {/* Mobile Drawer Toggle */}
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation menu"
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-nav-drawer"
+                className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 transition-colors hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Full-Screen Drawer behind diagonal clip-path mask */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            id="mobile-nav-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            initial={
+              reduced
+                ? { opacity: 0 }
+                : {
+                    clipPath: 'polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)',
+                    opacity: 0.96,
+                  }
+            }
+            animate={
+              reduced
+                ? { opacity: 1 }
+                : {
+                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)',
+                    opacity: 1,
+                  }
+            }
+            exit={
+              reduced
+                ? { opacity: 0 }
+                : {
+                    clipPath: 'polygon(100% 0%, 100% 0%, 100% 100%, 80% 100%)',
+                    opacity: 0.9,
+                  }
+            }
+            transition={{
+              duration: reduced ? DURATION.fast : 0.65,
+              ease: EASE.maskEase,
+            }}
+            className="fixed inset-0 z-[75] flex flex-col justify-between bg-slate-950 text-white px-6 py-6 sm:px-10"
+          >
+            {/* Subtle emerald ambient glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-600/20 blur-3xl"
+            />
+
+            {/* Drawer Top Bar */}
+            <div className="relative z-10 flex items-center justify-between">
+              <Link
+                to="/"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center gap-3"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-xs font-heading font-extrabold tracking-wider text-white">
+                  SAS
+                </span>
+                <span className="font-heading text-base font-extrabold tracking-tight text-white">
+                  Smart Access <span className="text-emerald-400">Solution</span>
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  menuButtonRef.current?.focus();
+                }}
+                aria-label="Close navigation menu"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-200 transition-colors hover:border-emerald-500 hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Staggered Links from Right */}
+            <nav aria-label="Mobile navigation" className="relative z-10 flex flex-col gap-3 my-auto">
+              {NAV_LINKS.map((item, idx) => {
+                const isActive =
+                  item.to === '/'
+                    ? location.pathname === '/'
+                    : location.pathname.startsWith(item.to);
+
+                return (
+                  <motion.div
+                    key={item.to}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, x: 48 }}
+                    animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+                    transition={{
+                      duration: DURATION.base,
+                      delay: reduced ? 0 : 0.14 + idx * STAGGER.words,
+                      ease: EASE.expoOut,
+                    }}
+                  >
+                    <Link
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className={cn(
+                        'group flex items-center justify-between border-b border-slate-800/80 py-3.5 font-heading text-2xl sm:text-3xl font-bold tracking-tight transition-colors',
+                        isActive ? 'text-emerald-400' : 'text-white hover:text-emerald-300'
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      <ArrowRight
+                        className="h-5 w-5 text-emerald-500 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </motion.div>
                 );
               })}
-            </div>
+            </nav>
 
-            {/* Desktop CTA */}
-            <div className="hidden lg:flex items-center gap-3">
-              <a
-                href="tel:+18449399378"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-all border border-slate-200"
-              >
-                <Phone className="w-4 h-4 text-emerald-600" />
-                <span>Call Toll-Free</span>
-              </a>
-              <Button
-                asChild
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold px-6 py-2.5 rounded-lg shadow-md shadow-emerald-700/20 hover:shadow-lg hover:shadow-emerald-700/30 transition-all"
-              >
-                <Link to="/#quote-form" className="flex items-center gap-2">
-                  <span>Get Free Quote</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </Button>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              className="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Toggle menu"
+            {/* Drawer Footer Contact + CTA */}
+            <motion.div
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20 }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              transition={{ duration: DURATION.base, delay: reduced ? 0 : 0.42, ease: EASE.expoOut }}
+              className="relative z-10 space-y-4 pt-4 border-t border-slate-800"
             >
-              {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-
-          {/* Mobile Drawer */}
-          {mobileOpen && (
-            <div className="lg:hidden bg-white/98 backdrop-blur-xl border-t border-slate-200 px-6 py-5 space-y-4 shadow-xl animate-fade-up">
-              <div className="flex flex-col space-y-2">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    className={`block py-2.5 px-3 rounded-lg font-semibold text-sm transition-colors ${
-                      isActive(link.path)
-                        ? "bg-emerald-50 text-emerald-700 font-bold"
-                        : "text-slate-700 hover:bg-slate-50 hover:text-emerald-700"
-                    }`}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {link.name}
-                  </Link>
-                ))}
+              <div className="flex flex-wrap items-center gap-4 text-sm text-slate-300">
+                <a href="tel:+18449399378" className="inline-flex items-center gap-2 hover:text-emerald-400">
+                  <Phone className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <span className="tabular-nums">1-844-939-9378</span>
+                </a>
+                <a href="tel:+14374102121" className="inline-flex items-center gap-2 hover:text-emerald-400">
+                  <Phone className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <span className="tabular-nums">(437) 410-2121</span>
+                </a>
+                <a href="mailto:info@mhatm.ca" className="inline-flex items-center gap-2 hover:text-emerald-400">
+                  <Mail className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <span>info@mhatm.ca</span>
+                </a>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex flex-col gap-2.5">
-                <a
-                  href="tel:+18449399378"
-                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-slate-200 font-semibold text-slate-800 hover:bg-slate-50 text-sm"
-                >
-                  <Phone className="w-4 h-4 text-emerald-600" />
-                  <span>Toll-Free: 1-844-939-9378</span>
-                </a>
-                <a
-                  href="tel:+14374102121"
-                  className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-slate-100 font-semibold text-slate-700 hover:bg-slate-200 text-xs"
-                >
-                  <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Direct: (437) 410-2121</span>
-                </a>
-                <Button
-                  asChild
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold py-3 text-sm rounded-lg shadow-md shadow-emerald-700/20"
-                >
-                  <Link to="/#quote-form" onClick={() => setMobileOpen(false)}>
-                    Get Free Quote Now
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          )}
-        </nav>
-      </header>
+              <a
+                href="#quote-form"
+                onClick={handleQuoteClick}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 font-heading text-sm font-bold text-white transition-colors hover:bg-emerald-500"
+              >
+                <span>Request Free Placement Quote</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
-}
+};
 
-export default Navbar;
+export default Navbar;

@@ -1,0 +1,8 @@
+{
+  "name": "Smart Access Solution",
+  "description": "Ontario's premier ATM placement, cash management, and 24/7 servicing partner since 2007. 100% Canadian owned and operated.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
