@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { NAV, PHONE } from '@/lib/content';
 import { lockScroll } from '@/lib/scroll';
 import { GoLink } from './Transition';
-import { Button, Leaf, Roll } from './ui';
+import { Button, Roll } from './ui';
 
 export function Nav() {
   const { pathname } = useLocation();
@@ -53,7 +53,7 @@ export function Nav() {
     <header className={`nav ${hidden && !open ? 'is-hidden' : ''} ${open ? 'is-open' : ''}`}>
       <div className="nav__bar">
         <GoLink to="/" className="brand" onClick={close} aria-label="Smart Access Solution, home">
-          <Leaf /><span>Smart Access<br />Solution</span>
+          <img src="/logo-smart-access.png" alt="Smart Access Solution" className="brand__logo" />
         </GoLink>
         <nav className="nav__links" aria-label="Main">
           {NAV.map((item) => (

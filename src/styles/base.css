@@ -97,8 +97,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .nav.is-hidden:not(:focus-within) { transform: translateY(-170%); }
 .nav__bar { position: relative; z-index: 2; display: flex; align-items: center; gap: clamp(14px, 2vw, 34px); max-width: 1500px; margin-inline: auto; padding: 8px 8px 8px 20px; border-radius: 36px; background: #fff; box-shadow: 0 10px 40px rgb(18 40 74 / 0.12); }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 700 0.78rem/1.15 var(--display); letter-spacing: -0.02em; }
-.brand .leaf { width: 32px; height: 34px; color: var(--maple); transition: transform 0.9s var(--out); }
-.brand:hover .leaf { transform: rotateY(360deg); }
+.brand__logo { height: 62px; width: auto; flex: none; object-fit: contain; transition: transform 0.6s var(--out); }
+.brand:hover .brand__logo { transform: scale(1.04); }
 .nav__links { display: flex; gap: clamp(14px, 1.7vw, 30px); font-weight: 600; }
 .nav__links a { position: relative; padding-block: 10px; }
 .nav__links a[aria-current] { color: var(--maple); }
@@ -117,7 +117,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .menu .menu__phone { font: 700 1.3rem var(--body); margin-top: 28px; letter-spacing: 0; }
 @media (max-width: 1180px) { .nav__phone { display: none; } }
 @media (max-width: 960px) { .nav__links { display: none; } .nav__toggle { display: block; } }
-@media (max-width: 520px) { .nav__bar { gap: 6px; padding-left: 14px; } .nav__bar .btn { padding-inline: 15px; font-size: 0.86rem; } .brand { gap: 7px; } .brand span { font-size: 0.6rem; } }
+@media (max-width: 520px) { .nav__bar { gap: 6px; padding-left: 14px; } .nav__bar .btn { padding-inline: 15px; font-size: 0.86rem; } .brand { gap: 7px; } .brand__logo { height: 42px; } .brand span { font-size: 0.6rem; } }
 
 /* Footer */
 .footer { position: relative; margin-top: -1px; color: #fff; overflow: clip; }
