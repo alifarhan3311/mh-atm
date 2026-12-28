@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef } fr
 import { useLocation, useNavigate } from 'react-router-dom';
 import { gsap, scrollTo } from '@/lib/scroll';
 import { prefersReducedMotion } from '@/lib/motion';
-import { Leaf } from './ui';
 
 const TransitionContext = createContext(() => {});
 export const useGo = () => useContext(TransitionContext);
@@ -57,7 +56,7 @@ export function TransitionProvider({ children }) {
   return (
     <TransitionContext.Provider value={value}>
       {children}
-      <div className="sheet" ref={sheet} aria-hidden="true"><div ref={leaf}><Leaf /></div></div>
+      <div className="sheet" ref={sheet} aria-hidden="true"><div ref={leaf}><img src="/logo-smart-access.png" alt="" className="sheet__logo" /></div></div>
     </TransitionContext.Provider>
   );
 }
