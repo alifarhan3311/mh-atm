@@ -5,15 +5,14 @@ import { TransitionProvider } from '@/components/Transition';
 import { Nav } from '@/components/Nav';
 import { Footer } from '@/components/Footer';
 import { Cursor } from '@/components/Cursor';
+import Home from '@/pages/Home';
 
 const pages = {
-  Home: () => import('@/pages/Home'),
   Machines: () => import('@/pages/Machines'),
   Services: () => import('@/pages/Services'),
   About: () => import('@/pages/About'),
   Contact: () => import('@/pages/Contact'),
 };
-const Home = lazy(pages.Home);
 const Machines = lazy(pages.Machines);
 const Services = lazy(pages.Services);
 const About = lazy(pages.About);
